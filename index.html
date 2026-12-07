@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<title>Calisthénie — Ma séance</title>
+<style>
+  :root {
+    --bg: #111418; --card: #1b2027; --line: #2a313b; --text: #eef1f5;
+    --muted: #9aa4b2; --accent: #ff7a3d; --ok: #3ecf8e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 0 16px calc(96px + env(safe-area-inset-bottom));
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  header { padding: 28px 0 8px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 28px 0 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+  .warmup li { margin: 2px 0; }
+  .ex-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .ex-name { font-weight: 650; font-size: 17px; }
+  .ex-num { color: var(--accent); margin-right: 6px; }
+  .target { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .tip { color: var(--muted); font-size: 14px; margin: 4px 0 10px; }
+  .sets { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 8px; align-items: center; }
+  .sets input {
+    width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 10px 6px; font-size: 17px; text-align: center; font-variant-numeric: tabular-nums;
+  }
+  .sets input:focus { outline: none; border-color: var(--accent); }
+  .sets input.done { border-color: var(--ok); }
+  button { font: inherit; cursor: pointer; }
+  .rest-btn {
+    background: transparent; border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 10px 12px; font-size: 14px; white-space: nowrap;
+  }
+  .last { color: var(--muted); font-size: 13px; margin-top: 8px; min-height: 1em; }
+  .rules li { margin: 6px 0; }
+  .notation b { color: var(--accent); }
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .btn { flex: 1; border: none; border-radius: 12px; padding: 14px; font-weight: 650; }
+  .btn.primary { background: var(--accent); color: #111; }
+  .btn.ghost { background: var(--card); color: var(--text); border: 1px solid var(--line); }
+  #history .row { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
+  #history .row:first-child { border-top: none; }
+  #history .muted { color: var(--muted); }
+  #timer {
+    position: fixed; left: 0; right: 0; bottom: 0; background: #0b0d10ee; backdrop-filter: blur(8px);
+    border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    display: none; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  #timer.on { display: flex; }
+  #timer .time { font-size: 32px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  #timer .label { color: var(--muted); font-size: 13px; }
+  #timer.finished .time { color: var(--ok); }
+  #timer button { background: var(--card); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px 14px; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 28px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Calisthénie <span>débutant</span></h1>
+    <p class="sub">Full body · 2 à 3 fois par semaine · 1 jour de repos entre deux séances</p>
+  </header>
+
+  <h2>Échauffement · 5–8 min</h2>
+  <div class="card warmup">
+    <ul>
+      <li>Rotations poignets, épaules, hanches</li>
+      <li>20 jumping jacks</li>
+      <li>10 squats lents</li>
+      <li>2–3 tractions assistées légères</li>
+    </ul>
+  </div>
+
+  <h2>Séance</h2>
+  <div id="exercises"></div>
+
+  <div class="actions">
+    <button class="btn primary" id="save">Enregistrer la séance</button>
+    <button class="btn ghost" id="clear">Vider</button>
+  </div>
+
+  <h2>Historique</h2>
+  <div class="card" id="history"></div>
+
+  <h2>Comment lire « 3×5–10 »</h2>
+  <div class="card notation">
+    <p><b>3</b> = le nombre de <b>séries</b> : tu fais l'exercice 3 fois, avec du repos entre chaque.</p>
+    <p><b>5–10</b> = les <b>répétitions</b> par série : au moins 5, au maximum 10.</p>
+    <p style="color:var(--muted);margin-bottom:0">Exemple aux dips : 8 → repos → 7 → repos → 6. Baisser un peu avec la fatigue, c'est normal.</p>
+  </div>
+
+  <h2>Les règles</h2>
+  <div class="card rules">
+    <ul>
+      <li><b>Technique d'abord.</b> Arrête la série quand la forme se dégrade.</li>
+      <li><b>Garde 1–2 répétitions en réserve</b> au début : les tendons s'adaptent moins vite que les muscles.</li>
+      <li><b>Progresse :</b> quand tu atteins le haut de la fourchette sur les 3 séries, passe à une version plus dure (ou moins d'assistance).</li>
+      <li><b>Tractions :</b> moins de 3 strictes → assistées (machine ou élastique).</li>
+      <li><b>Dips :</b> moins de 5 propres → assistés. Descends jusqu'aux épaules au niveau des coudes, épaules basses, buste un peu penché.</li>
+    </ul>
+  </div>
+
+  <footer>Les séries sont gardées sur ce téléphone.</footer>
+</main>
+
+<div id="timer">
+  <div>
+    <div class="time" id="timeLeft">0:00</div>
+    <div class="label" id="timeLabel">Repos</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button id="plus15">+15 s</button>
+    <button id="stopTimer">Stop</button>
+  </div>
+</div>
+
+<script>
+const EXERCISES = [
+  { id: "tractions", name: "Tractions", target: "3×4–8", rest: 150, unit: "reps",
+    tip: "Ou assistées (machine / élastique). Menton au-dessus de la barre, bras tendus en bas." },
+  { id: "dips", name: "Dips", target: "3×5–10", rest: 150, unit: "reps",
+    tip: "Ou assistés. Épaules basses, loin des oreilles." },
+  { id: "pompes", name: "Pompes", target: "3×8–12", rest: 90, unit: "reps",
+    tip: "Corps gainé, coudes à ~45° du corps." },
+  { id: "squats", name: "Squats", target: "3×12–15", rest: 90, unit: "reps",
+    tip: "Cuisses au moins parallèles au sol, talons au sol." },
+  { id: "planche", name: "Planche", target: "3×20–40 s", rest: 60, unit: "s",
+    tip: "Fesses serrées, bassin aligné." },
+  { id: "suspension", name: "Suspension à la barre", target: "3×20–30 s", rest: 60, unit: "s",
+    tip: "Bras tendus, épaules actives." },
+];
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+let current = store.get("cali-current", {});
+let history = store.get("cali-history", []);
+
+const fmtRest = s => s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${s} s`;
+
+function lastFor(id) {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const sets = history[i].data[id];
+    if (sets && sets.some(v => v !== "")) return { date: history[i].date, sets };
+  }
+  return null;
+}
+
+function renderExercises() {
+  const wrap = document.getElementById("exercises");
+  wrap.innerHTML = "";
+  EXERCISES.forEach((ex, i) => {
+    const vals = current[ex.id] || ["", "", ""];
+    const last = lastFor(ex.id);
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="ex-head">
+        <div class="ex-name"><span class="ex-num">${i + 1}</span>${ex.name}</div>
+        <div class="target">${ex.target}</div>
+      </div>
+      <div class="tip">${ex.tip}</div>
+      <div class="sets">
+        ${[0, 1, 2].map(s => `<input inputmode="numeric" pattern="[0-9]*" placeholder="S${s + 1}${ex.unit === "s" ? " (s)" : ""}" data-ex="${ex.id}" data-set="${s}" value="${vals[s]}" class="${vals[s] !== "" ? "done" : ""}">`).join("")}
+        <button class="rest-btn" data-rest="${ex.rest}" data-name="${ex.name}">⏱ ${fmtRest(ex.rest)}</button>
+      </div>
+      <div class="last">${last ? `Dernière fois (${last.date}) : ${last.sets.map(v => v || "–").join(" · ")}` : ""}</div>`;
+    wrap.appendChild(card);
+  });
+
+  wrap.querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("input", e => {
+      const { ex, set } = e.target.dataset;
+      current[ex] = current[ex] || ["", "", ""];
+      current[ex][set] = e.target.value.replace(/[^0-9]/g, "");
+      e.target.value = current[ex][set];
+      e.target.classList.toggle("done", e.target.value !== "");
+      store.set("cali-current", current);
+    });
+  });
+  wrap.querySelectorAll(".rest-btn").forEach(b =>
+    b.addEventListener("click", () => startTimer(+b.dataset.rest, b.dataset.name)));
+}
+
+function renderHistory() {
+  const el = document.getElementById("history");
+  if (!history.length) { el.innerHTML = `<div class="muted">Aucune séance enregistrée pour l'instant.</div>`; return; }
+  el.innerHTML = history.slice().reverse().slice(0, 15).map(h => {
+    const t = h.data.tractions?.filter(Boolean).join("/") || "–";
+    const d = h.data.dips?.filter(Boolean).join("/") || "–";
+    return `<div class="row"><span>${h.date}</span><span class="muted">Tractions ${t} · Dips ${d}</span></div>`;
+  }).join("");
+}
+
+document.getElementById("save").addEventListener("click", () => {
+  const hasData = Object.values(current).some(s => s.some(v => v !== ""));
+  if (!hasData) return;
+  const date = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+  history.push({ date, data: current });
+  store.set("cali-history", history);
+  current = {};
+  store.set("cali-current", current);
+  renderExercises(); renderHistory();
+  document.getElementById("save").textContent = "Séance enregistrée ✓";
+  setTimeout(() => document.getElementById("save").textContent = "Enregistrer la séance", 2000);
+});
+
+document.getElementById("clear").addEventListener("click", () => {
+  current = {}; store.set("cali-current", current); renderExercises();
+});
+
+// Minuteur de repos
+let endAt = 0, tick = null;
+const timerEl = document.getElementById("timer");
+function startTimer(sec, name) {
+  endAt = Date.now() + sec * 1000;
+  document.getElementById("timeLabel").textContent = `Repos · ${name}`;
+  timerEl.classList.add("on"); timerEl.classList.remove("finished");
+  clearInterval(tick); tick = setInterval(updateTimer, 250); updateTimer();
+}
+function updateTimer() {
+  const left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+  document.getElementById("timeLeft").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  if (left === 0) {
+    clearInterval(tick);
+    timerEl.classList.add("finished");
+    document.getElementById("timeLabel").textContent = "C'est reparti 💪";
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+}
+document.getElementById("plus15").addEventListener("click", () => {
+  endAt = Math.max(endAt, Date.now()) + 15000;
+  timerEl.classList.remove("finished");
+  clearInterval(tick); tick = setInterval(updateTimer, 250); updateTimer();
+});
+document.getElementById("stopTimer").addEventListener("click", () => {
+  clearInterval(tick); timerEl.classList.remove("on");
+});
+
+renderExercises();
+renderHistory();
+</script>
+</body>
+</html>
