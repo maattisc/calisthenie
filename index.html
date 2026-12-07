@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#111418">
-<title>Calisthénie — Ma séance</title>
+<title>Entraînement</title>
 <style>
   :root {
     --bg: #111418; --card: #1b2027; --line: #2a313b; --text: #eef1f5;
@@ -67,17 +67,16 @@
 <body>
 <main>
   <header>
-    <h1>Calisthénie <span>débutant</span></h1>
-    <p class="sub">Full body · 2 à 3 fois par semaine · 1 jour de repos entre deux séances</p>
+    <h1>Entraînement</h1>
+    <p class="sub">2–3 fois par semaine · 1 jour de repos entre deux</p>
   </header>
 
-  <h2>Échauffement · 5–8 min</h2>
+  <h2>Échauffement · 8 min</h2>
   <div class="card warmup">
     <ul>
-      <li>Rotations poignets, épaules, hanches</li>
-      <li>20 jumping jacks</li>
-      <li>10 squats lents</li>
-      <li>2–3 tractions assistées légères</li>
+      <li>Rameur 5 min, allure facile</li>
+      <li>Rotations poignets et épaules</li>
+      <li>2–3 tractions et dips légers</li>
     </ul>
   </div>
 
@@ -92,25 +91,15 @@
   <h2>Historique</h2>
   <div class="card" id="history"></div>
 
-  <h2>Comment lire « 3×5–10 »</h2>
-  <div class="card notation">
-    <p><b>3</b> = le nombre de <b>séries</b> : tu fais l'exercice 3 fois, avec du repos entre chaque.</p>
-    <p><b>5–10</b> = les <b>répétitions</b> par série : au moins 5, au maximum 10.</p>
-    <p style="color:var(--muted);margin-bottom:0">Exemple aux dips : 8 → repos → 7 → repos → 6. Baisser un peu avec la fatigue, c'est normal.</p>
-  </div>
-
-  <h2>Les règles</h2>
+  <h2>Règles</h2>
   <div class="card rules">
     <ul>
-      <li><b>Technique d'abord.</b> Arrête la série quand la forme se dégrade.</li>
-      <li><b>Garde 1–2 répétitions en réserve</b> au début : les tendons s'adaptent moins vite que les muscles.</li>
-      <li><b>Progresse :</b> quand tu atteins le haut de la fourchette sur les 3 séries, passe à une version plus dure (ou moins d'assistance).</li>
-      <li><b>Tractions :</b> moins de 3 strictes → assistées (machine ou élastique).</li>
-      <li><b>Dips :</b> moins de 5 propres → assistés. Descends jusqu'aux épaules au niveau des coudes, épaules basses, buste un peu penché.</li>
+      <li><b>3×5–10</b> = 3 séries de 5 à 10 répétitions</li>
+      <li>Garde 1–2 répétitions en réserve</li>
+      <li>Haut de fourchette sur les 3 séries → version plus dure</li>
     </ul>
   </div>
 
-  <footer>Les séries sont gardées sur ce téléphone.</footer>
 </main>
 
 <div id="timer">
@@ -127,17 +116,17 @@
 <script>
 const EXERCISES = [
   { id: "tractions", name: "Tractions", target: "3×4–8", rest: 150, unit: "reps",
-    tip: "Ou assistées (machine / élastique). Menton au-dessus de la barre, bras tendus en bas." },
+    tip: "Assistées si moins de 3 strictes" },
   { id: "dips", name: "Dips", target: "3×5–10", rest: 150, unit: "reps",
-    tip: "Ou assistés. Épaules basses, loin des oreilles." },
+    tip: "Assistés si moins de 5 propres · épaules basses" },
   { id: "pompes", name: "Pompes", target: "3×8–12", rest: 90, unit: "reps",
-    tip: "Corps gainé, coudes à ~45° du corps." },
+    tip: "Corps gainé" },
   { id: "squats", name: "Squats", target: "3×12–15", rest: 90, unit: "reps",
-    tip: "Cuisses au moins parallèles au sol, talons au sol." },
+    tip: "Cuisses parallèles au sol" },
   { id: "planche", name: "Planche", target: "3×20–40 s", rest: 60, unit: "s",
-    tip: "Fesses serrées, bassin aligné." },
+    tip: "Bassin aligné" },
   { id: "suspension", name: "Suspension à la barre", target: "3×20–30 s", rest: 60, unit: "s",
-    tip: "Bras tendus, épaules actives." },
+    tip: "Bras tendus" },
 ];
 
 const store = {
