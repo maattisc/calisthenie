@@ -34,6 +34,7 @@
     width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text);
     border-radius: 10px; padding: 10px 6px; font-size: 17px; text-align: center; font-variant-numeric: tabular-nums;
   }
+  .sets input::placeholder { color: #5b6573; }
   .sets input:focus { outline: none; border-color: var(--accent); }
   .sets input.done { border-color: var(--ok); }
   button { font: inherit; cursor: pointer; }
@@ -61,6 +62,19 @@
   #timer .label { color: var(--muted); font-size: 13px; }
   #timer.finished .time { color: var(--ok); }
   #timer button { background: var(--card); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px 14px; }
+  .goal { font-size: 14px; margin: -4px 0 10px; }
+  .goal b { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .goal .up { color: var(--ok); }
+  details.detail { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+  details.detail summary { color: var(--muted); font-size: 14px; cursor: pointer; list-style: none; }
+  details.detail summary::-webkit-details-marker { display: none; }
+  details.detail summary::before { content: "▸ "; }
+  details.detail[open] summary::before { content: "▾ "; }
+  .muscles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; margin-top: 8px; }
+  .muscles svg { width: 100%; height: auto; display: block; }
+  .mlist { font-size: 14px; }
+  .mlist div { margin-bottom: 6px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
   footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 28px; }
 </style>
 </head>
@@ -115,19 +129,36 @@
 
 <script>
 const EXERCISES = [
-  { id: "tractions", name: "Tractions", target: "3×4–8", rest: 150, unit: "reps",
-    tip: "Assistées si moins de 3 strictes" },
-  { id: "dips", name: "Dips", target: "3×5–10", rest: 150, unit: "reps",
-    tip: "Assistés si moins de 5 propres · épaules basses" },
-  { id: "squats", name: "Squats", target: "3×12–15", rest: 90, unit: "reps",
-    tip: "Cuisses parallèles au sol" },
-  { id: "pompes", name: "Pompes", target: "3×8–12", rest: 90, unit: "reps",
-    tip: "Corps gainé · inclinées si besoin" },
-  { id: "planche", name: "Planche", target: "3×20–40 s", rest: 60, unit: "s",
-    tip: "Bassin aligné" },
-  { id: "suspension", name: "Suspension à la barre", target: "3×20–30 s", rest: 60, unit: "s",
-    tip: "Bras tendus" },
+  { id: "tractions", name: "Tractions", target: "3×4–8", lo: 4, hi: 8, rest: 150, unit: "reps",
+    tip: "Assistées si moins de 3 strictes",
+    primary: ["lats", "biceps"], secondary: ["traps", "forearms", "delts", "abs"] },
+  { id: "dips", name: "Dips", target: "3×5–10", lo: 5, hi: 10, rest: 150, unit: "reps",
+    tip: "Assistés si moins de 5 propres · épaules basses",
+    primary: ["pecs", "triceps"], secondary: ["delts"] },
+  { id: "squats", name: "Squats", target: "3×12–15", lo: 12, hi: 15, rest: 90, unit: "reps",
+    tip: "Cuisses parallèles au sol",
+    primary: ["quads", "glutes"], secondary: ["hamstrings", "lowerback", "calves"] },
+  { id: "pompes", name: "Pompes", target: "3×8–12", lo: 8, hi: 12, rest: 90, unit: "reps",
+    tip: "Corps gainé · inclinées si besoin",
+    primary: ["pecs", "triceps"], secondary: ["delts", "abs"] },
+  { id: "planche", name: "Planche", target: "3×20–40 s", lo: 20, hi: 40, rest: 60, unit: "s",
+    tip: "Bassin aligné",
+    primary: ["abs"], secondary: ["obliques", "lowerback", "delts", "glutes"] },
+  { id: "suspension", name: "Suspension à la barre", target: "3×20–30 s", lo: 20, hi: 30, rest: 60, unit: "s",
+    tip: "Bras tendus",
+    primary: ["forearms"], secondary: ["lats", "traps"] },
 ];
+
+const MUSCLE_NAMES = {
+  pecs: "Pectoraux", delts: "Épaules", biceps: "Biceps", triceps: "Triceps", forearms: "Avant-bras",
+  abs: "Abdominaux", obliques: "Obliques", quads: "Quadriceps", calves: "Mollets", traps: "Trapèzes",
+  lats: "Dorsaux", lowerback: "Lombaires", glutes: "Fessiers", hamstrings: "Ischio-jambiers",
+};
+
+// Première séance (07/12), utilisée tant que l'historique est vide
+const FIRST_SESSION = { date: "07/12", data: {
+  tractions: ["6", "4", "4"], dips: ["8", "6", "4"], pompes: ["12", "8", ""],
+} };
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -144,7 +175,52 @@ function lastFor(id) {
     const sets = history[i].data[id];
     if (sets && sets.some(v => v !== "")) return { date: history[i].date, sets };
   }
-  return null;
+  const first = FIRST_SESSION.data[id];
+  return first ? { date: FIRST_SESSION.date, sets: first } : null;
+}
+
+// Objectif du jour : battre le total de la dernière fois, réparti régulièrement
+function estimate(ex) {
+  const last = lastFor(ex.id);
+  if (!last) return { sets: [ex.lo, ex.lo, ex.lo], harder: false };
+  const nums = [];
+  last.sets.forEach(v => nums.push(v === "" ? Math.max(1, (nums[nums.length - 1] || ex.lo) - 2) : +v));
+  if (nums.every(n => n >= ex.hi)) return { sets: [ex.hi, ex.hi, ex.hi], harder: true };
+  const total = nums.reduce((a, b) => a + b, 0) + (ex.unit === "s" ? 5 : 1);
+  const per = Math.floor(total / 3), rem = total % 3;
+  const sets = [per + (rem > 0 ? 1 : 0), per + (rem > 1 ? 1 : 0), per].map(n => Math.min(ex.hi, n));
+  return { sets, harder: false };
+}
+
+const ORANGE = "#ff7a3d", ORANGE_SOFT = "#ff7a3d66", BASE = "#2f3742", SKIN = "#232a33";
+function bodySVG(primary, secondary) {
+  const c = k => primary.includes(k) ? ORANGE : secondary.includes(k) ? ORANGE_SOFT : BASE;
+  const e = (k, x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c(k)}"/>`;
+  const pair = (k, x, y, rx, ry) => e(k, x, y, rx, ry) + e(k, 100 - x, y, rx, ry);
+  const silhouette = `
+    <circle cx="50" cy="15" r="10" fill="${SKIN}"/>
+    <rect x="45" y="23" width="10" height="9" fill="${SKIN}"/>
+    <rect x="29" y="33" width="42" height="72" rx="13" fill="${SKIN}"/>
+    <rect x="15" y="38" width="13" height="70" rx="6" fill="${SKIN}"/>
+    <rect x="72" y="38" width="13" height="70" rx="6" fill="${SKIN}"/>
+    <rect x="33" y="98" width="16" height="104" rx="7" fill="${SKIN}"/>
+    <rect x="51" y="98" width="16" height="104" rx="7" fill="${SKIN}"/>`;
+  const front = silhouette
+    + pair("delts", 28, 45, 7.5, 8.5) + pair("pecs", 41, 53, 10, 7.5)
+    + pair("biceps", 21.5, 66, 4.8, 10) + pair("forearms", 21, 91, 4.3, 12)
+    + `<rect x="44" y="63" width="12" height="34" rx="4" fill="${c("abs")}"/>`
+    + pair("obliques", 37.5, 80, 4, 12) + pair("quads", 41.5, 128, 7.5, 22)
+    + pair("calves", 41.5, 178, 5, 16);
+  const back = silhouette
+    + `<ellipse cx="50" cy="42" rx="14" ry="8" fill="${c("traps")}"/>`
+    + pair("delts", 28, 45, 7.5, 8.5) + pair("lats", 39, 66, 9, 15)
+    + pair("triceps", 21.5, 66, 4.8, 10) + pair("forearms", 21, 91, 4.3, 12)
+    + `<rect x="44.5" y="80" width="11" height="17" rx="4" fill="${c("lowerback")}"/>`
+    + pair("glutes", 41.5, 108, 8.5, 10) + pair("hamstrings", 41.5, 140, 7, 18)
+    + pair("calves", 41.5, 179, 6, 15);
+  const label = (x, t) => `<text x="${x}" y="216" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#9aa4b2">${t}</text>`;
+  return `<svg viewBox="0 0 210 222" xmlns="http://www.w3.org/2000/svg">
+    <g>${front}</g><g transform="translate(110 0)">${back}</g>${label(50, "Face")}${label(160, "Dos")}</svg>`;
 }
 
 function renderExercises() {
@@ -153,6 +229,8 @@ function renderExercises() {
   EXERCISES.forEach((ex, i) => {
     const vals = current[ex.id] || ["", "", ""];
     const last = lastFor(ex.id);
+    const est = estimate(ex);
+    const u = ex.unit === "s" ? " s" : "";
     const card = document.createElement("div");
     card.className = "card";
     card.innerHTML = `
@@ -161,11 +239,22 @@ function renderExercises() {
         <div class="target">${ex.target}</div>
       </div>
       <div class="tip">${ex.tip}</div>
+      <div class="goal">Objectif : <b>${est.sets.join(" · ")}${u}</b>${est.harder ? ` <span class="up">→ version plus dure</span>` : ""}</div>
       <div class="sets">
-        ${[0, 1, 2].map(s => `<input inputmode="numeric" pattern="[0-9]*" placeholder="S${s + 1}${ex.unit === "s" ? " (s)" : ""}" data-ex="${ex.id}" data-set="${s}" value="${vals[s]}" class="${vals[s] !== "" ? "done" : ""}">`).join("")}
+        ${[0, 1, 2].map(s => `<input inputmode="numeric" pattern="[0-9]*" placeholder="${est.sets[s]}${u}" data-ex="${ex.id}" data-set="${s}" value="${vals[s]}" class="${vals[s] !== "" ? "done" : ""}">`).join("")}
         <button class="rest-btn" data-rest="${ex.rest}" data-name="${ex.name}">⏱ ${fmtRest(ex.rest)}</button>
       </div>
-      <div class="last">${last ? `Dernière fois (${last.date}) : ${last.sets.map(v => v || "–").join(" · ")}` : ""}</div>`;
+      <div class="last">${last ? `Dernière fois (${last.date}) : ${last.sets.map(v => v || "–").join(" · ")}` : ""}</div>
+      <details class="detail">
+        <summary>Détail</summary>
+        <div class="muscles">
+          ${bodySVG(ex.primary, ex.secondary)}
+          <div class="mlist">
+            <div><span class="dot" style="background:${ORANGE}"></span><b>Principaux</b><br>${ex.primary.map(m => MUSCLE_NAMES[m]).join(", ")}</div>
+            <div><span class="dot" style="background:${ORANGE_SOFT}"></span><b>Secondaires</b><br>${ex.secondary.map(m => MUSCLE_NAMES[m]).join(", ")}</div>
+          </div>
+        </div>
+      </details>`;
     wrap.appendChild(card);
   });
 
